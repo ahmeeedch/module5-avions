@@ -21,8 +21,9 @@ make -f Makefile.simple          # ou : chmod +x autogen.sh && ./autogen.sh && m
 | Ajouter, modifier, supprimer, unicité, contrôles | `ajouterAvion`, `modifierAvion`, `supprimerAvion`, `verifierAvion` |
 | Rechercher et filtrer | `chercherAvion`, `trierParID`, `trierParCapacite`, `trierParHeures` |
 | Recherche du personnel navigant | `chercherAvionConsultation` |
-| Avion disponible sur le créneau du vol (fonction spécifique) | `chercherAvionsDisponibles`, `avionLibre`, `affecterAvion` |
+| Avion disponible sur le créneau du vol (fonction spécifique) | `chercherVol`, `prochainVol`, `chercherAvionsDisponibles`, `avionLibre`, `affecterAvion`, `enregistrerAvionVol` |
 | PlacesDisponibles = CapaciteMax − PlacesReservees | `placesDisponibles`, `compterReservations` |
+| Vols à venir d'un avion | `volsDeAvion` |
 | Option 1 : suivi de maintenance | `controlerMaintenance`, `mettreEnMaintenance`, `derniereRevision` |
 | Option 2 : historique des interventions | `ajouterIntervention`, `listerInterventions` |
 
@@ -67,7 +68,7 @@ Combos **dynamiques** : `av_combo_rech_constructeur`, `av_combo_vol`, `av_combo_
 
 | Fichier | Que faire |
 |---|---|
-| `src/avion.c`, `src/avion.h` | copier tels quels dans `src/` du projet commun |
+| `src/avion.c`, `src/avion.h` | intégrer les API de vol en gardant les adaptateurs vers la structure du projet commun et `vols.txt` |
 | `src/callbacks.c` | copier seulement la partie « MODULE », à la fin du `callbacks.c` commun |
 | `carthage.glade` | reprendre `av_vbox_module` (page Avions de l'admin) et `av_vbox_epage` (page Avions de `window_personnel`) |
 | `main.c`, `connexion.c/.h`, `ui_*`, `support.*` | ne pas copier : déjà dans le projet commun |

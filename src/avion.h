@@ -62,6 +62,19 @@ typedef struct
     char avion[12];                 /* immatriculation, "-" = pas d'avion */
 } DemandeVol;
 
+/* Representation attendue par les autres modules pour un vol de vols.txt. */
+typedef struct
+{
+    char id[20];
+    char ville_depart[41];
+    char ville_arrivee[41];
+    char depart[17];
+    char arrivee[17];
+    char numero[12];
+    int passagers;
+    char avion[30];
+} VolCommun;
+
 typedef struct
 {
     char id_avion[20];
@@ -96,12 +109,16 @@ long long convertirDate(char date[]);                    /* "AAAA-MM-JJ HH:MM" -
 /* fonction specifique : disponibilite sur le creneau d'un vol */
 int chargerVolsAvion(DemandeVol tab[], int max);
 int trouverVol(int id, DemandeVol *v);
+int chercherVol(const char *idVol, VolCommun *v);
+int prochainVol(VolCommun *v);
 int avionLibre(const char *immat, DemandeVol v);
 int chercherAvionsDisponibles(DemandeVol v, int exclure_revision, Avion resultat[], int max);
 int compterReservations(int id_vol);
 int placesDisponibles(int capacite, int reservees);      /* CapaciteMax - PlacesReservees */
 int affecterAvion(DemandeVol v, const char *idAvion);    /* ecrit l'avion dans vols.txt */
 int compterVolsAvion(const char *immat, int a_venir);
+int volsDeAvion(const char *immat);
+int enregistrerAvionVol(const char *id_vol, const char *immat, int passagers);
 
 /* option 1 : suivi de maintenance */
 int revisionDepassee(Avion a);

@@ -10,6 +10,7 @@
 #include <string.h>
 #include <time.h>
 #include <errno.h>
+#include <limits.h>
 #include "avion.h"
 #include "ui_theme.h"
 #include "ui_anim.h"
@@ -334,7 +335,7 @@ int supprimerAvion(const char *id)
     if (trouverAvion(id, &a) == 0)
         return refuser("Avion introuvable");
 
-    if (compterVolsAvion(a.immatriculation, 1) > 0)
+    if (volsDeAvion(a.immatriculation) > 0)
         return refuser("Avion affecté à des vols à venir : suppression impossible");
 
     if (reecrireAvions(a.id, NULL) == 0)
@@ -587,6 +588,89 @@ int trouverVol(int id, DemandeVol *v)
     return 0;
 }
 
+static int id_vol_numerique(const char *id_vol, int *id)
+{
+    char *fin;
+    long valeur;
+
+    if (id_vol == NULL || id_vol[0] == '\0')
+        return 0;
+
+    errno = 0;
+    valeur = strtol(id_vol, &fin, 10);
+    if (errno != 0 || fin == id_vol || *fin != '\0' ||
+        valeur <= 0 || valeur > INT_MAX)
+        return 0;
+
+    *id = (int)valeur;
+    return 1;
+}
+
+static void vol_commun_depuis_demande(DemandeVol demande, VolCommun *vol)
+{
+    snprintf(vol->id, sizeof(vol->id), "%d", demande.id);
+    snprintf(vol->ville_depart, sizeof(vol->ville_depart), "%s", demande.ville_dep);
+    snprintf(vol->ville_arrivee, sizeof(vol->ville_arrivee), "%s", demande.ville_arr);
+    snprintf(vol->depart, sizeof(vol->depart), "%s", demande.depart);
+    snprintf(vol->arrivee, sizeof(vol->arrivee), "%s", demande.arrivee);
+    snprintf(vol->numero, sizeof(vol->numero), "%s", demande.numero);
+    vol->passagers = demande.passagers;
+    snprintf(vol->avion, sizeof(vol->avion), "%s", demande.avion);
+}
+
+/* Adaptateur pour les modules qui identifient les vols par leur ID texte. */
+int chercherVol(const char *id_vol, VolCommun *vol)
+{
+    DemandeVol demande;
+    int id;
+
+    if (vol == NULL || id_vol_numerique(id_vol, &id) == 0 ||
+        trouverVol(id, &demande) == 0)
+        return 0;
+
+    vol_commun_depuis_demande(demande, vol);
+    return 1;
+}
+
+/* Retourne le vol futur dont le départ est le plus proche. */
+int prochainVol(VolCommun *vol)
+{
+    static DemandeVol vols[MAX_VOLS_AV];
+    char maintenant[17];
+    time_t t = time(NULL);
+    struct tm *date_locale = localtime(&t);
+    long long debut, prochain = -1;
+    int i, n, indice = -1;
+
+    if (vol == NULL || date_locale == NULL ||
+        strftime(maintenant, sizeof(maintenant), "%Y-%m-%d %H:%M", date_locale) == 0)
+        return 0;
+
+    debut = convertirDate(maintenant);
+    if (debut == -1)
+        return 0;
+
+    n = chargerVolsAvion(vols, MAX_VOLS_AV);
+    if (n < 0)
+        return 0;
+
+    for (i = 0; i < n; i++)
+    {
+        long long depart = convertirDate(vols[i].depart);
+        if (depart > debut && (indice == -1 || depart < prochain))
+        {
+            indice = i;
+            prochain = depart;
+        }
+    }
+
+    if (indice == -1)
+        return 0;
+
+    vol_commun_depuis_demande(vols[indice], vol);
+    return 1;
+}
+
 /* a_venir = 1 : seulement les vols pas encore arrivés */
 int compterVolsAvion(const char *immat, int a_venir)
 {
@@ -605,6 +689,11 @@ int compterVolsAvion(const char *immat, int a_venir)
     }
 
     return nb;
+}
+
+int volsDeAvion(const char *immat)
+{
+    return compterVolsAvion(immat, 1);
 }
 
 /* ---------- fonction spécifique : disponibilité ---------- */
@@ -763,6 +852,21 @@ int affecterAvion(DemandeVol v, const char *idAvion)
         return refuser("Erreur d'accès à vols.txt");
 
     return 1;
+}
+
+/* Enregistre l'affectation en utilisant les validations et le fichier partagés. */
+int enregistrerAvionVol(const char *id_vol, const char *immat, int passagers)
+{
+    DemandeVol vol;
+    Avion avion;
+    int id;
+
+    if (immat == NULL || passagers < 1 || id_vol_numerique(id_vol, &id) == 0 ||
+        trouverVol(id, &vol) == 0 || trouverAvion(immat, &avion) == 0)
+        return refuser("Choisissez un vol et un avion valides");
+
+    vol.passagers = passagers;
+    return affecterAvion(vol, avion.id);
 }
 
 /* ---------- option 1 : suivi de maintenance ---------- */
